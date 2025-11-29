@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>원시인의 진화 v12.10.0 - 전투 시스템 개선</title>
+    <title>원시인의 진화 v13.0.0 - 힐링 시스템 대폭 강화</title>
     <style>
         * {
             margin: 0;
@@ -339,6 +339,52 @@
             top: 15px;
             right: 15px;
             min-width: 180px;
+        }
+
+        #potionInventory {
+            top: 140px;
+            right: 15px;
+            min-width: 200px;
+        }
+
+        .potion-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 5px 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .potion-slot.health {
+            border-color: #ff4757;
+            background: rgba(255, 71, 87, 0.15);
+        }
+
+        .potion-slot.mana {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.15);
+        }
+
+        .potion-slot.full {
+            border-color: #9c27b0;
+            background: rgba(156, 39, 176, 0.15);
+        }
+
+        .potion-key {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+
+        .potion-count {
+            font-weight: bold;
+            font-size: 16px;
         }
         
         #upgradesInfo {
@@ -700,7 +746,7 @@
             <button class="menu-button options" onclick="showOptions();">⚙️ 옵션</button>
             <button class="menu-button quit" onclick="quitGame();">🚪 종료</button>
         </div>
-        <div class="version-info">v12.10.0 - 전투 시스템 개선</div>
+        <div class="version-info">v13.0.0 - 힐링 시스템 대폭 강화</div>
     </div>
     
     <!-- 클래스 선택 메뉴 -->
@@ -887,6 +933,22 @@
             <div><span>🪨 돌</span> <span id="stone">0</span></div>
             <div><span>✨ 정령력</span> <span id="spirit">0</span></div>
         </div>
+
+        <div id="potionInventory" class="ui-panel">
+            <div style="color: #FFD700; font-size: 14px; font-weight: bold; margin-bottom: 6px; text-align: center;">🧪 포션 인벤토리</div>
+            <div class="potion-slot health">
+                <div><span class="potion-key">1</span>❤️ 체력</div>
+                <div class="potion-count" id="healthPotionCount">0</div>
+            </div>
+            <div class="potion-slot mana">
+                <div><span class="potion-key">2</span>💙 마나</div>
+                <div class="potion-count" id="manaPotionCount">0</div>
+            </div>
+            <div class="potion-slot full">
+                <div><span class="potion-key">3</span>✨ 완전회복</div>
+                <div class="potion-count" id="fullPotionCount">0</div>
+            </div>
+        </div>
         
         <div id="upgradeProgress" class="ui-panel">
             <div style="color: #FFD700; font-size: 12px; font-weight: bold; margin-bottom: 4px;">⚡ 업그레이드 진행도</div>
@@ -910,10 +972,10 @@
         </div>
         
         <div id="controls" class="ui-panel">
-            <div>WASD: 이동 | 스페이스: 스킬1 | Q: 스킬2 | 일반공격: 마나 소모 없음! | 💀 10웨이브마다 보스!</div>
-            <small style="color: #ff6b47;">🛡️ 방어력: 파란바 | 💀분노: 빨간오라 | 보스: 4속성 페이즈 | ⚔️패시브: 전사 흡혈25%/로그 넉백50%/위자드 마나65%</small>
+            <div>WASD: 이동 | 스페이스: 스킬1 | Q: 스킬2 | 1/2/3: 포션 사용 | 일반공격: 마나 소모 없음! | 💀 10웨이브마다 보스!</div>
+            <small style="color: #ff6b47;">🛡️ 방어력: 파란바 | 💀분노: 빨간오라 | 보스: 4속성 페이즈 | ⚔️패시브: 전사 흡혈25%/로그 회피회복/위자드 마나회복65%</small>
             <small style="color: #4ecdc4;">🗺️ 확장된 전투지역: 자유롭게 탐험하세요! 빨간 점선이 경계입니다.</small>
-            <small style="color: #2ecc71;">🆕 근접 몬스터: 저체력시 회피/회복/방어막 사용! 더욱 강력해진 생존력!</small>
+            <small style="color: #2ecc71;">🆕 포션 시스템: ❤️체력(50%) 💙마나(50%) ✨완전회복! 적 처치시 드랍!</small>
             <small style="color: #00FFFF;">🏹 원거리 강화: 다람쥐(연사/순간이동) | 드래곤(폭발화살/관통/분신/브레스) | 예측사격!</small>
         </div>
     </div>
@@ -1241,7 +1303,16 @@ var UPGRADES = [
     {id:'dodge3', name:'🌫️ 환영술', description:'회피 확률 +35%', rarity:'epic', group:'dodge', tier:3, effect:function(){player.dodgeChance+=0.35;}},
     {id:'gold1', name:'💰 황금 손길', description:'점수 획득량 +30%', rarity:'common', group:'gold', tier:1, effect:function(){player.moveSpeed=1.3;}},
     {id:'gold2', name:'💸 부의 축복', description:'점수 획득량 +60%', rarity:'rare', group:'gold', tier:2, effect:function(){player.moveSpeed=1.6;}},
-    {id:'gold3', name:'👑 미다스의 손', description:'점수 획득량 +100%', rarity:'epic', group:'gold', tier:3, effect:function(){player.moveSpeed=2.0;}}
+    {id:'gold3', name:'👑 미다스의 손', description:'점수 획득량 +100%', rarity:'epic', group:'gold', tier:3, effect:function(){player.moveSpeed=2.0;}},
+    {id:'regen1', name:'💗 자연 치유', description:'체력 재생 +0.2/초', rarity:'common', group:'healing', tier:1, effect:function(){player.healthRegenRate+=0.2;}},
+    {id:'regen2', name:'🌸 생명의 기운', description:'체력 재생 +0.5/초', rarity:'rare', group:'healing', tier:2, effect:function(){player.healthRegenRate+=0.5;}},
+    {id:'regen3', name:'🌺 재생의 축복', description:'체력 재생 +1.0/초', rarity:'epic', group:'healing', tier:3, effect:function(){player.healthRegenRate+=1.0;}},
+    {id:'lifesteal1', name:'🩸 흡혈', description:'피해량의 10% 흡혈', rarity:'common', group:'healing', tier:1, effect:function(){player.lifeSteal+=0.1;}},
+    {id:'lifesteal2', name:'🧛 강력한 흡혈', description:'피해량의 20% 흡혈', rarity:'rare', group:'healing', tier:2, effect:function(){player.lifeSteal+=0.2;}},
+    {id:'lifesteal3', name:'💉 뱀파이어', description:'피해량의 35% 흡혈', rarity:'epic', group:'healing', tier:3, effect:function(){player.lifeSteal+=0.35;}},
+    {id:'potion1', name:'🧪 포션 숙련', description:'포션 효과 +20%', rarity:'common', group:'healing', tier:1, effect:function(){player.potionEffectMultiplier*=1.2;}},
+    {id:'potion2', name:'⚗️ 연금술사', description:'포션 효과 +40%', rarity:'rare', group:'healing', tier:2, effect:function(){player.potionEffectMultiplier*=1.4;}},
+    {id:'potion3', name:'🏺 포션 마스터', description:'포션 효과 +60%', rarity:'epic', group:'healing', tier:3, effect:function(){player.potionEffectMultiplier*=1.6;}}
 ];
 
 // 사운드 매니저
@@ -1545,9 +1616,16 @@ function initGame(selectedClass) {
         chainAttackDuration: 0,
         golem: null,
         inSafeZone: false,
-        projectiles: []
+        projectiles: [],
+        potions: {
+            health: 0,
+            mana: 0,
+            full: 0
+        },
+        potionEffectMultiplier: 1.0,
+        healthRegenRate: 0.1
     };
-    
+
     resources = {bone: 0, stone: 0, spirit: 0};
     enemies = [];
     particles = [];
@@ -1681,6 +1759,86 @@ function useClassSkill(skillNum) {
     }
     
     soundManager.skill();
+}
+
+// 포션 사용 함수
+function usePotion(potionType) {
+    if (potionType === 'health') {
+        if (player.potions.health <= 0) {
+            addFloatingText(player.x, player.y - 30, '체력 포션 없음!', '#ff4757');
+            return;
+        }
+        if (player.health >= player.maxHealth) {
+            addFloatingText(player.x, player.y - 30, '체력이 가득 차있습니다!', '#ff4757');
+            return;
+        }
+
+        player.potions.health--;
+        var healAmount = Math.floor(player.maxHealth * 0.5 * player.potionEffectMultiplier);
+        player.health = Math.min(player.maxHealth, player.health + healAmount);
+        addFloatingText(player.x, player.y - 40, '❤️ +' + healAmount + ' HP!', '#ff4757');
+        soundManager.levelUp();
+
+        // 힐링 이펙트
+        for (var i = 0; i < 12; i++) {
+            var angle = (i / 12) * Math.PI * 2;
+            var particleX = player.x + Math.cos(angle) * 30;
+            var particleY = player.y + Math.sin(angle) * 30;
+            createParticle(particleX, particleY, '#ff4757', 5, 60);
+        }
+
+    } else if (potionType === 'mana') {
+        if (player.potions.mana <= 0) {
+            addFloatingText(player.x, player.y - 30, '마나 포션 없음!', '#3498db');
+            return;
+        }
+        if (player.mana >= player.maxMana) {
+            addFloatingText(player.x, player.y - 30, '마나가 가득 차있습니다!', '#3498db');
+            return;
+        }
+
+        player.potions.mana--;
+        var manaAmount = Math.floor(player.maxMana * 0.5 * player.potionEffectMultiplier);
+        player.mana = Math.min(player.maxMana, player.mana + manaAmount);
+        addFloatingText(player.x, player.y - 40, '💙 +' + manaAmount + ' MP!', '#3498db');
+        soundManager.levelUp();
+
+        // 마나 이펙트
+        for (var i = 0; i < 12; i++) {
+            var angle = (i / 12) * Math.PI * 2;
+            var particleX = player.x + Math.cos(angle) * 30;
+            var particleY = player.y + Math.sin(angle) * 30;
+            createParticle(particleX, particleY, '#3498db', 5, 60);
+        }
+
+    } else if (potionType === 'full') {
+        if (player.potions.full <= 0) {
+            addFloatingText(player.x, player.y - 30, '완전회복 포션 없음!', '#9c27b0');
+            return;
+        }
+        if (player.health >= player.maxHealth && player.mana >= player.maxMana) {
+            addFloatingText(player.x, player.y - 30, '이미 완전히 회복되었습니다!', '#9c27b0');
+            return;
+        }
+
+        player.potions.full--;
+        var healthRestored = player.maxHealth - player.health;
+        var manaRestored = player.maxMana - player.mana;
+        player.health = player.maxHealth;
+        player.mana = player.maxMana;
+        addFloatingText(player.x, player.y - 40, '✨ 완전 회복!', '#9c27b0');
+        addFloatingText(player.x, player.y - 60, '+' + healthRestored + ' HP, +' + manaRestored + ' MP', '#FFD700');
+        soundManager.levelUp();
+        soundManager.levelUp();
+
+        // 완전 회복 이펙트
+        for (var i = 0; i < 20; i++) {
+            var angle = (i / 20) * Math.PI * 2;
+            var particleX = player.x + Math.cos(angle) * 40;
+            var particleY = player.y + Math.sin(angle) * 40;
+            createParticle(particleX, particleY, '#9c27b0', 6, 80);
+        }
+    }
 }
 
 // 기본 유틸리티 함수들
@@ -1975,8 +2133,17 @@ function updateWeaponAttack() {
 
                     if (finalDamage > 0) {
                         e.health -= finalDamage;
+
+                        // 흡혈 효과 (업그레이드)
+                        if (player.lifeSteal > 0) {
+                            var lifeStealAmount = Math.floor(finalDamage * player.lifeSteal);
+                            if (lifeStealAmount > 0 && player.health < player.maxHealth) {
+                                player.health = Math.min(player.maxHealth, player.health + lifeStealAmount);
+                                addFloatingText(player.x, player.y - 50, '+' + lifeStealAmount + ' 흡혈', '#ff6b6b');
+                            }
+                        }
                     }
-                    
+
                     // 전사 패시브: 흡혈
                     if (player.class === 'warrior' && e.health <= 0 && Math.random() < 0.25) {
                         var healAmount = e.isElite ? 40 : 25;
@@ -2154,6 +2321,20 @@ function updatePlayer() {
         useClassSkill(2);
         keys['KeyQ'] = false;
     }
+
+    // 포션 사용
+    if (keys['Digit1']) {
+        usePotion('health');
+        keys['Digit1'] = false;
+    }
+    if (keys['Digit2']) {
+        usePotion('mana');
+        keys['Digit2'] = false;
+    }
+    if (keys['Digit3']) {
+        usePotion('full');
+        keys['Digit3'] = false;
+    }
     
     if (targetVx !== 0 && targetVy !== 0) {
         var norm = 0.707;
@@ -2197,7 +2378,7 @@ function updatePlayer() {
     }
     
     // 체력/마나 재생
-    player.health = Math.min(player.maxHealth, player.health + 0.1);  // 0.02 -> 0.1 (5배 증가)
+    player.health = Math.min(player.maxHealth, player.health + player.healthRegenRate);
     player.mana = Math.min(player.maxMana, player.mana + 0.5);  // 마나 재생 속도 증가 (0.3 -> 0.5)
     
     if (player.invulnerable > 0) player.invulnerable--;
@@ -2438,19 +2619,23 @@ function updateEnemies() {
             gameState.totalEnemiesKilled++;
             
             // 아이템 드롭
-            if (Math.random() < 0.5) {  // 0.3 -> 0.5 (드롭률 증가)
+            if (Math.random() < 0.6) {  // 0.5 -> 0.6 (드롭률 추가 증가)
                 var itemType;
                 var rand = Math.random();
-                if (rand < 0.3) {
+                if (rand < 0.25) {
                     itemType = 'bone';
-                } else if (rand < 0.6) {
+                } else if (rand < 0.5) {
                     itemType = 'stone';
-                } else if (rand < 0.8) {
+                } else if (rand < 0.65) {
                     itemType = 'spirit';
+                } else if (rand < 0.8) {
+                    itemType = 'healthPotion';  // 체력 포션
+                } else if (rand < 0.93) {
+                    itemType = 'manaPotion';  // 마나 포션
                 } else {
-                    itemType = 'potion';  // 체력 포션 추가
+                    itemType = 'fullPotion';  // 완전 회복 포션 (희귀)
                 }
-                
+
                 dropItems.push({
                     x: e.x,
                     y: e.y,
@@ -2777,6 +2962,13 @@ function updateEnemies() {
                         if (player.dodgeChance > 0 && Math.random() < player.dodgeChance) {
                             addFloatingText(player.x, player.y - 30, '회피!', '#FFD700');
                             projectile.life = 0;
+
+                            // 로그 패시브: 회피 시 체력 회복
+                            if (player.class === 'rogue' && player.health < player.maxHealth) {
+                                var dodgeHealAmount = Math.floor(player.maxHealth * 0.02);
+                                player.health = Math.min(player.maxHealth, player.health + dodgeHealAmount);
+                                addFloatingText(player.x, player.y - 50, '+' + dodgeHealAmount + ' 민첩!', '#059669');
+                            }
                         } else {
                             var damage = projectile.damage;
                             
@@ -3046,8 +3238,22 @@ function updateDropItems() {
             } else if (item.type === 'spirit') {
                 resources.spirit++;
                 addFloatingText(item.x, item.y, '+1 정령력', '#9370DB');
+            } else if (item.type === 'healthPotion') {
+                player.potions.health++;
+                addFloatingText(item.x, item.y, '+1 ❤️ 체력 포션', '#ff4757');
+                soundManager.levelUp();
+            } else if (item.type === 'manaPotion') {
+                player.potions.mana++;
+                addFloatingText(item.x, item.y, '+1 💙 마나 포션', '#3498db');
+                soundManager.levelUp();
+            } else if (item.type === 'fullPotion') {
+                player.potions.full++;
+                addFloatingText(item.x, item.y, '+1 ✨ 완전회복 포션!', '#9c27b0');
+                soundManager.levelUp();
             }
-            soundManager.plus();
+            if (item.type !== 'healthPotion' && item.type !== 'manaPotion' && item.type !== 'fullPotion') {
+                soundManager.plus();
+            }
             dropItems.splice(i, 1);
             continue;
         }
@@ -3135,6 +3341,11 @@ function updateUI() {
     document.getElementById('bone').textContent = resources.bone;
     document.getElementById('stone').textContent = resources.stone;
     document.getElementById('spirit').textContent = resources.spirit;
+
+    // 포션 인벤토리
+    document.getElementById('healthPotionCount').textContent = player.potions.health;
+    document.getElementById('manaPotionCount').textContent = player.potions.mana;
+    document.getElementById('fullPotionCount').textContent = player.potions.full;
     
     // 레벨업 체크
     if (gameState.experience >= gameState.experienceToNext) {
@@ -4635,8 +4846,46 @@ function renderDropItems() {
             context.textAlign = 'center';
             context.textBaseline = 'middle';
             context.fillText('✨', 0, 0);
+        } else if (item.type === 'healthPotion') {
+            context.font = '24px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('❤️', 0, 0);
+            // 회복 오라
+            context.strokeStyle = '#ff4757';
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, 12 + Math.sin(Date.now() * 0.005) * 3, 0, Math.PI * 2);
+            context.stroke();
+        } else if (item.type === 'manaPotion') {
+            context.font = '24px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('💙', 0, 0);
+            // 마나 오라
+            context.strokeStyle = '#3498db';
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, 12 + Math.sin(Date.now() * 0.005) * 3, 0, Math.PI * 2);
+            context.stroke();
+        } else if (item.type === 'fullPotion') {
+            context.font = '26px Arial';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('✨', 0, 0);
+            // 희귀 오라 (무지개색)
+            context.strokeStyle = 'hsl(' + (Date.now() * 0.1 % 360) + ', 70%, 60%)';
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(0, 0, 15 + Math.sin(Date.now() * 0.008) * 5, 0, Math.PI * 2);
+            context.stroke();
+            context.strokeStyle = 'hsl(' + ((Date.now() * 0.1 + 180) % 360) + ', 70%, 60%)';
+            context.lineWidth = 2;
+            context.beginPath();
+            context.arc(0, 0, 18 + Math.sin(Date.now() * 0.008 + Math.PI) * 4, 0, Math.PI * 2);
+            context.stroke();
         }
-        
+
         context.restore();
     });
 }
